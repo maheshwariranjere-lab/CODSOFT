@@ -1,0 +1,50 @@
+# TASK 2: CREDIT CARD FRAUD DETECTION
+# Dataset columns required: amount, hour, distance_from_home_km, merchant_risk, is_fraud
+import pandas as pd
+from pathlib import Path
+from sklearn.model_selection import train_test_split
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
+from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import make_pipeline
+import joblib
+
+df = pd.read_csv(Path("datasets/credit_card_fraud.csv"))
+df = df.dropna()
+X = df[["amount", "hour", "distance_from_home_km", "merchant_risk"]]
+y = df["is_fraud"].astype(int)
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.25, random_state=42, stratify=y
+)
+
+model = make_pipeline(
+    StandardScaler(),
+    RandomForestClassifier(n_estimators=150, class_weight="balanced", random_state=42)
+)
+model.fit(X_train, y_train)
+pred = model.predict(X_test)
+
+print("\nCREDIT CARD FRAUD DETECTION")
+print("Accuracy: {:.2f}%".format(accuracy_score(y_test, pred) * 100))
+print("\nConfusion matrix:\n", confusion_matrix(y_test, pred))
+print("\nClassification report:\n", classification_report(y_test, pred, zero_division=0))
+joblib.dump(model, "fraud_detection_model.pkl")
+print("Model saved as fraud_detection_model.pkl")
+
+print("\nEnter transaction details:")
+while True:
+    raw = input("Amount (or type exit): ")
+    if raw.lower() == "exit":
+        break
+    try:
+        amount = float(raw)
+        hour = int(input("Hour (0-23): "))
+        distance = float(input("Distance from home in km: "))
+        risk = float(input("Merchant risk (0 to 1): "))
+        sample = pd.DataFrame([[amount, hour, distance, risk]],
+            columns=["amount", "hour", "distance_from_home_km", "merchant_risk"])
+        result = model.predict(sample)[0]
+        print("Result:", "FRAUDULENT" if result == 1 else "LEGITIMATE")
+    except ValueError:
+        print("Please enter valid numeric values.")
